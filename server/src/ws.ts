@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import type { WebSocket } from 'ws';
 import { chatEngine } from './chat/engine.js';
 import { ptyManager } from './pty/manager.js';
-import { isAuthed } from './auth.js';
+import { isAuthed, isSameOrigin } from './auth.js';
 import { handleFileWatch, cleanupFileWatchers } from './fileview.js';
 import { getChat, setChatSettings } from './db.js';
 import { cancelFallback, fallbackChatIds, runFallback } from './chat/fallback.js';
@@ -58,6 +58,11 @@ function liveSession(m: any) {
 
 export function registerWs(app: FastifyInstance): void {
   app.get('/api/ws', { websocket: true }, (socket, req) => {
+    if (!isSameOrigin(req.headers)) {
+      // another page in the user's browser, riding the cookie — see isSameOrigin
+      socket.close(4403, 'forbidden origin');
+      return;
+    }
     if (!isAuthed(req as any)) {
       socket.close(4401, 'unauthorized');
       return;

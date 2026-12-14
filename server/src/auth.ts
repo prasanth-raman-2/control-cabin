@@ -51,6 +51,40 @@ export function isAuthedRaw(cookieHeader: string | undefined): boolean {
   return false;
 }
 
+/**
+ * Whether a WebSocket upgrade comes from the console's own pages. A browser always sends
+ * Origin on a WebSocket handshake and page script cannot forge it, while SameSite=lax does
+ * not keep the session cookie off it when the other page is on the same site — and a site
+ * ignores the port, so any page served from this host on another port (a dev server, a
+ * notebook) could otherwise drive the console through the user's cookie. The Origin's
+ * host:port must be the one the request was addressed to (Host, or X-Forwarded-Host behind
+ * a proxy). No Origin at all is not a browser (the iOS app): allowed, the cookie still has
+ * to be valid. An opaque `null` Origin (a sandboxed file preview) is refused.
+ */
+export function isSameOrigin(headers: { origin?: string; host?: string; 'x-forwarded-host'?: string | string[] }): boolean {
+  const origin = headers.origin;
+  if (origin === undefined) return true;
+  let o: URL;
+  try {
+    o = new URL(origin);
+  } catch {
+    return false;
+  }
+  const dflt = o.protocol === 'https:' || o.protocol === 'wss:' ? '443' : '80';
+  const want = `${o.hostname}:${o.port || dflt}`.toLowerCase();
+  const fwd = headers['x-forwarded-host'];
+  const hosts = [headers.host, ...(Array.isArray(fwd) ? fwd : (fwd ?? '').split(','))];
+  return hosts.some((h) => {
+    if (!h?.trim()) return false;
+    try {
+      const u = new URL(`http://${h.trim()}`);
+      return `${u.hostname}:${u.port || dflt}`.toLowerCase() === want;
+    } catch {
+      return false;
+    }
+  });
+}
+
 /** The console's own session cookie name — stripped before a request is passed to VS Code. */
 export const SESSION_COOKIE = COOKIE;
 

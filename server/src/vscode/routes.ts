@@ -3,7 +3,7 @@ import http from 'node:http';
 import net from 'node:net';
 import path from 'node:path';
 import type { Duplex } from 'node:stream';
-import { isAuthed, isAuthedRaw, SESSION_COOKIE } from '../auth.js';
+import { isAuthed, isAuthedRaw, isSameOrigin, SESSION_COOKIE } from '../auth.js';
 import { safePath } from '../fileview.js';
 import { config } from '../config.js';
 import { vscode } from './manager.js';
@@ -61,6 +61,10 @@ export function installCodeUpgrade(server: http.Server): void {
   server.on('upgrade', (req: http.IncomingMessage, socket: Duplex, head: Buffer) => {
     if (!req.url || !(req.url === '/_vscode' || req.url.startsWith('/_vscode/'))) {
       for (const l of others) l.call(server, req, socket, head);
+      return;
+    }
+    if (!isSameOrigin(req.headers)) {
+      socket.end('HTTP/1.1 403 Forbidden\r\nconnection: close\r\n\r\n');
       return;
     }
     if (!isAuthedRaw(req.headers.cookie) || !vscode.port) {

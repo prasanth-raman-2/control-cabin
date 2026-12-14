@@ -9,16 +9,19 @@ import { isAgent } from './ChatStatusBar';
 /**
  * The chat scene: Pip, Bolt and Dot live in the chat pane.
  *
- *   gutter / wide  the empty gutters beside the 48rem message column hold a
- *                  backdrop (doodle pattern, moon or sun) and the crew: Pip on
+ *   gutter / wide  the gutters beside the 48rem message column hold the moon or
+ *                  sun and the crew: Pip on
  *                  the floor at the left under a sprout shelf (running agents sit
  *                  there as mini heads), Bolt on the floor at the right with a
  *                  gear, Dot on a shelf above him.
  *   peek           a narrow pane (phones, or the file panel open) gets three heads
  *                  peeking over the composer's top edge instead, in their own
- *                  20px strip. No backdrop, no loops, not interactive.
+ *                  20px strip. No sky, no loops, not interactive.
  *
- * Nothing here ever sits behind or over text. The crew reacts to what happens
+ * The doodle pattern runs across the whole stage at every tier: full strength in
+ * the gutters, a faint wash (--scene-mid of it) behind the message column, so the
+ * middle is never a blank slab and text still sits on a quiet ground. Nothing
+ * else ever sits behind or over text. The crew reacts to what happens
  * (typing, sending, Claude working or waiting on a permission, a turn finishing,
  * a long quiet spell, a poke) through primitive store selectors, so streamed
  * tokens never re-render it. No network, no model calls. Motion is gated by
@@ -315,24 +318,21 @@ const BLINK: Record<Member, string> = { pip: '0s', bolt: '-2.3s', dot: '-4.1s' }
 const HOP: Record<Member, string> = { pip: '0ms', bolt: '90ms', dot: '180ms' };
 const MEMBERS: Member[] = ['pip', 'bolt', 'dot'];
 
-/** pattern + sky, painted at z-index -1 behind the pane, gutters only */
-function SceneBack() {
+/** pattern (the whole stage) + sky (right gutter), painted at z-index -1 behind the pane */
+function SceneBack({ sky }: { sky: boolean }) {
   return (
     <div className="scene scene-back" aria-hidden>
-      <div className="scene-slot scene-slot-l">
-        <div className="scene-fade">
-          <div className="scene-pattern" />
-        </div>
+      <div className="scene-field">
+        <div className="scene-pattern" />
       </div>
-      <div className="scene-slot scene-slot-r">
-        <div className="scene-fade">
-          <div className="scene-pattern" />
+      {sky && (
+        <div className="scene-slot scene-slot-r">
+          <div className="scene-sky">
+            <Night />
+            <Day />
+          </div>
         </div>
-        <div className="scene-sky">
-          <Night />
-          <Day />
-        </div>
-      </div>
+      )}
     </div>
   );
 }
@@ -441,14 +441,15 @@ function Peek({ chatId, typing, sendTick, motion }: SceneProps & { motion: boole
   );
 }
 
-/** The gutter scene (gutter / wide tiers): the stage's last child. */
+/** The stage's last child: the backdrop at every tier, the gutter crew on gutter / wide. */
 export const ChatScene = memo(function ChatScene(p: SceneProps) {
   const { scene, sceneMotion } = useAppearance();
-  if (scene === 'off' || p.tier === 'peek') return null;
+  if (scene === 'off') return null;
+  const gutters = p.tier !== 'peek';
   return (
     <>
-      <SceneBack />
-      {scene === 'crew' && <Crew {...p} motion={sceneMotion} />}
+      <SceneBack sky={gutters} />
+      {scene === 'crew' && gutters && <Crew {...p} motion={sceneMotion} />}
     </>
   );
 });

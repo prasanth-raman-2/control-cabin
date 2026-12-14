@@ -30,6 +30,11 @@
    [data-theme="light"]`) already outranks either single-attribute selector on
    specificity alone, regardless of source order.
 
+   Every block also matches a plain element carrying the same attributes (no
+   `:root`), so a Settings palette tile — `data-palette` + `data-theme` on the
+   tile itself — previews that palette's real tokens. On <html> the `:root`
+   selector is always the more specific one, so the page cascade is unchanged.
+
      :root                                              → Paper & ink, dark  (today's values, unchanged; the default)
      :root[data-theme="light"]                          → Paper & ink, light
      :root[data-palette="graphite"]                     → Graphite, dark
@@ -44,7 +49,8 @@
    The three light blocks additionally define `--term-dark-*` — the same
    palette's own dark terminal colours — so "Keep the terminal dark" can read
    them without TerminalView ever needing to know which palette is active. */
-:root {
+:root,
+[data-palette='paper'] {
   /* Paper & ink — dark (today's values, unchanged) */
   --background: 160 12% 8%;
   --foreground: 40 24% 89%;
@@ -85,7 +91,8 @@
   --motion-ease: cubic-bezier(0.2, 0, 0, 1);
 }
 
-:root[data-theme='light'] {
+:root[data-theme='light'],
+[data-palette='paper'][data-theme='light'] {
   /* Paper & ink — light */
   --background: 42 28% 96%;
   --foreground: 160 14% 12%;
@@ -123,7 +130,8 @@
   --term-dark-selection: #d9a83e44;
 }
 
-:root[data-palette='graphite'] {
+:root[data-palette='graphite'],
+[data-palette='graphite'] {
   /* Graphite — dark. Neutral cool slate, steel-blue primary, amber highlight. */
   --background: 222 12% 9%;
   --foreground: 220 14% 90%;
@@ -156,7 +164,8 @@
   --term-selection: #d7a94a44;
 }
 
-:root[data-palette='graphite'][data-theme='light'] {
+:root[data-palette='graphite'][data-theme='light'],
+[data-palette='graphite'][data-theme='light'] {
   /* Graphite — light */
   --background: 220 14% 97%;
   --foreground: 222 22% 12%;
@@ -194,7 +203,8 @@
   --term-dark-selection: #d7a94a44;
 }
 
-:root[data-palette='harbor'] {
+:root[data-palette='harbor'],
+[data-palette='harbor'] {
   /* Harbor — dark. Deep navy, marine-blue primary, coral highlight. */
   --background: 212 28% 9%;
   --foreground: 210 24% 91%;
@@ -227,7 +237,8 @@
   --term-selection: #e69a5a44;
 }
 
-:root[data-palette='harbor'][data-theme='light'] {
+:root[data-palette='harbor'][data-theme='light'],
+[data-palette='harbor'][data-theme='light'] {
   /* Harbor — light */
   --background: 208 40% 97%;
   --foreground: 214 32% 12%;
@@ -264,7 +275,8 @@
   --term-dark-selection: #e69a5a44;
 }
 
-:root[data-palette='aurora'] {
+:root[data-palette='aurora'],
+[data-palette='aurora'] {
   /* Aurora — dark. Indigo night, lavender primary, a northern-lights mint highlight.
      Every text pair checked at ≥4.5:1 (muted on secondary 5.85, highlight on secondary 10.05). */
   --background: 236 24% 7%;
@@ -298,7 +310,8 @@
   --term-selection: #5ae2c744;
 }
 
-:root[data-palette='aurora'][data-theme='light'] {
+:root[data-palette='aurora'][data-theme='light'],
+[data-palette='aurora'][data-theme='light'] {
   /* Aurora — light. Every text pair ≥4.5:1 (muted on secondary 5.23, highlight on secondary 5.18). */
   --background: 240 40% 98%;
   --foreground: 238 30% 14%;
@@ -340,14 +353,16 @@
    every palette's glow is made from its own --primary and --highlight. The robot
    outline and eye-white are fixed illustration colours, the same in every theme
    (an outlined drawing reads on light and dark grounds alike). `--scene-*` are
-   the chat scene's alphas (ChatScene.tsx): its doodle pattern, its shelves and
-   floor shadows, and its moon or sun. */
+   the chat scene's alphas (ChatScene.tsx): its doodle pattern, the share of it
+   left behind the message column, its shelves and floor shadows, and its moon
+   or sun. */
 :root {
   --glow-1: 0.13;
   --glow-2: 0.08;
   --robo-ink: 236 30% 11%;
   --robo-white: 40 30% 97%;
   --scene-pattern: 0.14;
+  --scene-mid: 0.5;
   --scene-prop: 0.16;
   --scene-sky: 0.5;
 }
@@ -355,6 +370,7 @@
   --glow-1: 0.1;
   --glow-2: 0.07;
   --scene-pattern: 0.12;
+  --scene-mid: 0.55;
   --scene-prop: 0.13;
   --scene-sky: 0.6;
 }
@@ -1083,13 +1099,18 @@ body::before {
 
 /* ── Chat scene (components/ChatScene.tsx) ──────────────────────────────────
    The crew lives in the gutters beside the 48rem message column (or peeks over
-   the composer on a narrow pane). Nothing here is ever behind or over text.
+   the composer on a narrow pane). Only the doodle pattern runs behind the
+   message column, as a faint wash (--scene-mid); nothing else is ever behind or
+   over text.
    .scene-back is z-index -1 inside .vt-main's stacking context; .scene-crew has
    no z-index and is the stage's last child. Mermaid's zoom canvas is portaled to
    <body>, so nothing in the stage can trap it. */
 .scene { pointer-events: none; }
-:root[data-theme='light'] .scene {
-  /* bright "sticker" bodies on a light ground; outside the scene the room tokens are text colours */
+/* Light theme: every robot (and the whole scene) paints with bright "sticker"
+   bodies. Everywhere else the --room-* tokens are dark TEXT colours on a light
+   ground, and a robot drawn in those (agent rows, the dock, the empty state)
+   read as a dark smudge. */
+:root[data-theme='light'] :is(.scene, .robo) {
   --room-1: 12 74% 64%;
   --room-2: 36 80% 60%;
   --room-3: 156 44% 50%;
@@ -1101,9 +1122,22 @@ body::before {
 .scene-slot-l { left: 0; }
 .scene-slot-r { right: 0; }
 
-.scene-fade { position: absolute; inset: 0; }
-.scene-slot-l .scene-fade { -webkit-mask-image: linear-gradient(to right, black 55%, transparent 96%); mask-image: linear-gradient(to right, black 55%, transparent 96%); }
-.scene-slot-r .scene-fade { -webkit-mask-image: linear-gradient(to left, black 55%, transparent 96%); mask-image: linear-gradient(to left, black 55%, transparent 96%); }
+/* One continuous pattern across the stage: full in the gutters, easing over 5rem
+   into --scene-mid of that behind the 48rem column. On a narrow pane the stops
+   fall outside the box, so the whole width is the faint wash. */
+.scene-field {
+  position: absolute;
+  inset: 0;
+  --scene-wash: linear-gradient(
+    to right,
+    black calc(50% - 27rem),
+    rgb(0 0 0 / var(--scene-mid)) calc(50% - 22rem),
+    rgb(0 0 0 / var(--scene-mid)) calc(50% + 22rem),
+    black calc(50% + 27rem)
+  );
+  -webkit-mask-image: var(--scene-wash);
+  mask-image: var(--scene-wash);
+}
 .scene-pattern {
   position: absolute;
   inset: 0;
