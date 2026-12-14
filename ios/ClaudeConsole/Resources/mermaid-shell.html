@@ -1,0 +1,169 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" id="vp" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<style>
+  html, body { margin: 0; padding: 0; background: transparent; -webkit-text-size-adjust: 100%; }
+  /* The card, its border and its radius are drawn by SwiftUI around this view —
+     everything here is transparent so the app's own surface shows through. */
+  #out { padding: 10px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  #out svg { display: block; margin: 0 auto; }
+  body.fit #out svg { max-width: 100%; height: auto; }
+</style>
+<script src="mermaid.min.js"></script>
+</head>
+<body>
+<div id="out"></div>
+<script>
+// The iOS half of `web/src/components/Mermaid.tsx`. Same contract, same rules:
+// parse before rendering (so a half-written fence falls back to its source
+// rather than showing an error), theme from the app's tokens, and a repaint
+// pass for fills the diagram's author hard-coded for a white page.
+//
+// Keep this in step with the web version — they are two implementations of one
+// behaviour, and a diagram must not look different on the phone.
+var seq = 0;
+
+function post(message) {
+  try { window.webkit.messageHandlers.cc.postMessage(message); } catch (e) {}
+}
+
+function parseColor(value) {
+  if (!value) return null;
+  var v = String(value).trim().toLowerCase();
+  if (!v || v === 'none' || v === 'transparent') return null;
+  var hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/.exec(v);
+  if (hex) {
+    var h = hex[1].length === 3 ? hex[1].replace(/./g, function (c) { return c + c; }) : hex[1];
+    return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+  }
+  var rgb = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/.exec(v);
+  return rgb ? [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])] : null;
+}
+
+function luminance(c) {
+  function channel(x) {
+    var s = x / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  }
+  return 0.2126 * channel(c[0]) + 0.7152 * channel(c[1]) + 0.0722 * channel(c[2]);
+}
+
+function contrast(a, b) {
+  var la = luminance(a), lb = luminance(b);
+  var hi = Math.max(la, lb), lo = Math.min(la, lb);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/** Body-text contrast: a node label is small text, so 4.5:1, not 3:1. */
+var MIN_CONTRAST = 4.5;
+
+/**
+ * The fill a label is sitting on: climb from the label until an ancestor holds
+ * a shape with a real fill, and take the innermost one. Bounded, so a label
+ * floating on the diagram's own ground stops at nothing rather than picking up
+ * the background of the whole drawing.
+ */
+function fillBehind(label, root) {
+  var node = label.parentElement;
+  for (var depth = 0; node && node !== root && depth < 5; depth++, node = node.parentElement) {
+    var children = node.children;
+    for (var i = 0; i < children.length; i++) {
+      var shape = children[i];
+      if (shape === label || shape.contains(label)) continue;
+      if (!/^(rect|polygon|ellipse|circle|path)$/i.test(shape.tagName)) continue;
+      var fill = parseColor((shape.style && shape.style.fill) || shape.getAttribute('fill'));
+      if (fill) return fill;
+    }
+  }
+  return null;
+}
+
+/**
+ * Re-ink labels that the diagram's own `style`/`classDef` fills made
+ * unreadable. Almost every mermaid diagram in the wild was written against a
+ * white page — `fill:#ffe0e0` for "risky", `fill:#e0ffe0` for "safe" — and
+ * those fills are inline on the shape, beating anything themeVariables can
+ * say, while the label keeps the theme's near-white ink.
+ *
+ * Walk labels, not node classes: every diagram type names its groups
+ * differently (`g.node`, `g.mindmap-node`, `g.classGroup`, slices, bars…) and
+ * enumerating them means a new mermaid release silently stops being covered. A
+ * label plus the nearest filled shape above it is the one shape they share.
+ *
+ * Measure, and act only when the default actually fails. A label whose colour
+ * the author set is left alone; they meant it.
+ */
+function repaintAuthorFills(root, theme, ground) {
+  var themeRGB = parseColor(theme), groundRGB = parseColor(ground);
+  if (!root || !themeRGB || !groundRGB) return;
+  var labels = root.querySelectorAll('text, tspan, foreignObject div, foreignObject span, foreignObject p');
+  for (var i = 0; i < labels.length; i++) {
+    var el = labels[i];
+    if (!el.textContent || !el.textContent.trim()) continue;
+    var own = el.getAttribute('style') || '';
+    if (el.getAttribute('fill') || /(^|[;\s])color\s*:/.test(own)) continue;
+    var behind = fillBehind(el, root);
+    if (!behind) continue;
+    if (contrast(themeRGB, behind) >= MIN_CONTRAST) continue;
+    if (contrast(groundRGB, behind) <= contrast(themeRGB, behind)) continue; // neither reads — leave it
+    // `color` carries HTML labels, `fill` carries SVG ones — setting both is
+    // how one pass covers htmlLabels on and off without branching.
+    el.style.setProperty('color', ground);
+    el.style.setProperty('fill', ground);
+  }
+}
+
+/**
+ * Called by Swift once per render, and again whenever the theme changes.
+ * `fit` scales the diagram to the phone's width (in the transcript); the zoom
+ * sheet passes false so it renders at natural size and can be panned.
+ */
+window.ccRender = function (src, vars, ink, fit) {
+  document.body.className = fit ? 'fit' : '';
+  document.getElementById('vp').setAttribute(
+    'content',
+    fit ? 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no'
+        : 'width=device-width, initial-scale=1, minimum-scale=0.25, maximum-scale=6, user-scalable=yes'
+  );
+  try {
+    mermaid.initialize({
+      startOnLoad: false,
+      // `strict` runs every label through DOMPurify: diagrams come from the
+      // model and from files on disk, neither of which is trusted input.
+      securityLevel: 'strict',
+      theme: 'base',
+      themeVariables: vars,
+      flowchart: { curve: 'basis', useMaxWidth: fit },
+      sequence: { useMaxWidth: fit },
+      gantt: { useMaxWidth: fit }
+    });
+  } catch (e) {
+    post({ ok: false, error: 'initialize: ' + e });
+    return;
+  }
+  Promise.resolve()
+    .then(function () { return mermaid.parse(src, { suppressErrors: true }); })
+    .then(function (ok) {
+      if (!ok) { post({ ok: false, error: 'parse' }); return null; }
+      return mermaid.render('m' + (++seq), src);
+    })
+    .then(function (result) {
+      if (!result) return;
+      var out = document.getElementById('out');
+      out.innerHTML = result.svg;
+      repaintAuthorFills(out.querySelector('svg'), ink.theme, ink.ground);
+      // One frame, so the height reported is the laid-out one and the view does
+      // not settle at the wrong size and then jump.
+      requestAnimationFrame(function () {
+        post({ ok: true, height: Math.ceil(out.getBoundingClientRect().height) });
+      });
+    })
+    .catch(function (e) { post({ ok: false, error: String(e) }); });
+};
+
+post({ ready: true });
+</script>
+</body>
+</html>

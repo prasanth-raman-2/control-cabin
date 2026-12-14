@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDisplayName</key>
+	<string>Control Cabin</string>
+	<key>CFBundleName</key>
+	<string>$(PRODUCT_NAME)</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleVersion</key>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>LSRequiresIPhoneOS</key>
+	<true/>
+	<!-- One scene: the app keeps a single shared model, so two Stage Manager
+	     windows would share activeChatId, the current tab and the file sheet —
+	     opening a file in one popped it open in the other. -->
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+	</dict>
+	<key>UILaunchScreen</key>
+	<dict/>
+	<!-- No UIUserInterfaceStyle / UIStatusBarStyle here on purpose: the app was
+	     dark-only and forced both at the Info.plist level. Now that appearance
+	     is a live user choice (Design/Palette.swift), forcing Dark here would
+	     override RootView's .preferredColorScheme for every native control and
+	     the status bar in System/Light mode. Both now derive automatically from
+	     the resolved colour scheme. -->
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+	<key>UISupportedInterfaceOrientations~ipad</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationPortraitUpsideDown</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Attach a photo of what you are looking at to a chat.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Attach screenshots and images to a chat.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Unlock the console without retyping the server password.</string>
+	<!-- The server is your own machine, reached by an address you type: a LAN box,
+	     a Tailscale address, a homelab hostname. Those are almost always plain
+	     HTTP behind a private network, which ATS blocks by default — so cleartext
+	     is permitted, and the app tells you when a connection is not encrypted.
+	     Point it at https:// and it uses TLS; a self-signed certificate is trusted
+	     once, per device (see TrustStore). -->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<!-- NOTE: NSAllowsArbitraryLoads is IGNORED whenever NSAllowsLocalNetworking
+		     (or NSAllowsArbitraryLoadsInWebContent/ForMedia) is also present, and a
+		     Tailscale 100.64/10 address does not count as "local networking" — so
+		     this key must stand alone or cleartext to a tailnet host is blocked. -->
+		<key>NSAllowsArbitraryLoads</key>
+		<true/>
+	</dict>
+	<!-- A console on the same LAN is a local-network connection as far as iOS 14+
+	     is concerned, and it prompts the first time. -->
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Your Control Cabin server runs on your own network — the app connects directly to the address you enter.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_http._tcp</string>
+	</array>
+	<!-- Deep links: a notification lands on the prompt that raised it, and the
+	     app is drivable for testing without touching the UI.
+	       claudeconsole://chat/<chatId> · //terminal · //browser · //settings -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.example.claudeconsole</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>claudeconsole</string>
+			</array>
+		</dict>
+	</array>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+</dict>
+</plist>

@@ -1,0 +1,11 @@
+[Unit]
+Description=VNC server for Claude's browser display
+Requires=xvfb.service
+After=xvfb.service
+
+[Service]
+ExecStart=/usr/bin/x11vnc -display :99 -forever -shared -nopw -localhost -rfbport 5900
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

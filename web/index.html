@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- viewport-fit=cover + the safe-* utilities in index.css are what keep the
+         composer clear of the iPhone home indicator; maximum-scale is deliberately
+         NOT set, so pinch-zoom still works. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#0e0e16" />
+    <meta name="description" content="Self-hosted web console for Claude Code — chat, terminal, files, config." />
+    <!-- "Add to Home Screen" on iOS/iPadOS runs it standalone, without Safari chrome -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Control Cabin" />
+    <title>Control Cabin</title>
+    <!-- the robot mascot (components/Robo.tsx draws the in-app crew; these are fixed
+         Aurora-coloured copies, since an icon cannot read the page's palette) -->
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- Sets data-theme/data-palette before the stylesheet loads, so a reload
+         never flashes the wrong theme — including on Login, which paints before
+         any React hook runs. Constants here are copied from lib/appearance.ts
+         (KEY, DEFAULT_APPEARANCE) — this script cannot import that module, so
+         if the storage key or defaults change there, change them here too.
+         The `scene` and `sceneMotion` fields of the same key are read by React
+         only (lib/appearance.ts), so nothing is needed here; if the key or the
+         `mode`/`palette` defaults change, change both. -->
+    <script>
+      (function () {
+        try {
+          var s = JSON.parse(localStorage.getItem('cc.appearance') || '{}');
+          var mode = s.mode || 'dark', palette = s.palette || 'aurora';
+          var dark = mode === 'system' ? matchMedia('(prefers-color-scheme: dark)').matches : mode !== 'light';
+          var h = document.documentElement;
+          h.dataset.theme = dark ? 'dark' : 'light';
+          h.dataset.palette = palette;
+          h.classList.toggle('dark', dark);
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,1343 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@fontsource-variable/fraunces';
+@import '@fontsource-variable/jetbrains-mono';
+
+/* ── §14 Touch variant ──────────────────────────────────────────────────────
+   Phones and tablets have no hover to discover things with and no pixel-precise
+   pointer, so a handful of rules key off the input device rather than the
+   viewport width — an iPad in landscape is a wide screen AND a touch screen. */
+@custom-variant touch {
+  @media (pointer: coarse) {
+    @slot;
+  }
+}
+
+/* ── Theme + palette ─────────────────────────────────────────────────────────
+   Theme (`data-theme="light"|"dark"`) and palette (`data-palette="paper"|
+   "graphite"|"harbor"`) are attributes on <html>, set by the pre-paint script
+   in index.html and kept live by lib/appearance.ts. Components consume
+   semantic tokens only (`bg-background`, `text-muted-foreground`, …) — NEVER
+   a `dark:` Tailwind variant, never a colour literal, never branch on either
+   attribute. The theme changes token *values*; components do not know which
+   one is on.
+
+   Eight blocks, each a COMPLETE set of every token (Tailwind CSS custom
+   properties inherit, so a partial override would silently fall back to a
+   different palette's value for whatever it left out — the classic
+   unreadable-page bug). Order matters for readability, though not for the
+   cascade: a two-attribute selector (e.g. `[data-palette="graphite"]
+   [data-theme="light"]`) already outranks either single-attribute selector on
+   specificity alone, regardless of source order.
+
+     :root                                              → Paper & ink, dark  (today's values, unchanged; the default)
+     :root[data-theme="light"]                          → Paper & ink, light
+     :root[data-palette="graphite"]                     → Graphite, dark
+     :root[data-palette="graphite"][data-theme="light"] → Graphite, light
+     :root[data-palette="harbor"]                       → Harbor, dark
+     :root[data-palette="harbor"][data-theme="light"]   → Harbor, light
+     :root[data-palette="aurora"]                       → Aurora, dark   (the default palette since 2026-12)
+     :root[data-palette="aurora"][data-theme="light"]   → Aurora, light
+
+   `--term-*` are hex strings, not HSL triples: xterm cannot resolve a CSS
+   custom property, so TerminalView reads these directly as colour strings.
+   The three light blocks additionally define `--term-dark-*` — the same
+   palette's own dark terminal colours — so "Keep the terminal dark" can read
+   them without TerminalView ever needing to know which palette is active. */
+:root {
+  /* Paper & ink — dark (today's values, unchanged) */
+  --background: 160 12% 8%;
+  --foreground: 40 24% 89%;
+  --card: 158 10% 11%;
+  --card-foreground: 40 24% 89%;
+  --primary: 150 26% 62%;
+  --primary-foreground: 160 12% 8%;
+  --secondary: 158 8% 16%;
+  --secondary-foreground: 40 20% 82%;
+  --muted: 158 8% 16%;
+  --muted-foreground: 40 10% 60%;
+  --accent: 156 10% 18%;
+  --accent-foreground: 150 26% 70%;
+  --highlight: 42 52% 60%;
+  --destructive: 8 55% 55%;
+  --destructive-foreground: 160 12% 8%;
+  --border: 158 8% 20%;
+  --input: 158 8% 24%;
+  --ring: 150 26% 55%;
+  --radius: 0.375rem;
+  --room-1: 12 68% 68%;
+  --room-2: 35 72% 66%;
+  --room-3: 154 42% 66%;
+  --room-4: 204 68% 70%;
+  --room-5: 271 56% 75%;
+  --room-6: 331 60% 72%;
+  color-scheme: dark;
+  --term-bg: #121714;
+  --term-fg: #e6ddd0;
+  --term-cursor: #8fbfa8;
+  --term-selection: #d9a83e44;
+
+  /* Motion (D1) — animate opacity and transform ONLY, never layout properties.
+     Nothing in the app may exceed --motion-slow. */
+  --motion-fast: 150ms;
+  --motion-base: 220ms;
+  --motion-slow: 320ms;
+  --motion-ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+:root[data-theme='light'] {
+  /* Paper & ink — light */
+  --background: 42 28% 96%;
+  --foreground: 160 14% 12%;
+  --card: 40 30% 99%;
+  --card-foreground: 160 14% 12%;
+  --primary: 152 30% 34%;
+  --primary-foreground: 42 30% 97%;
+  --secondary: 40 18% 91%;
+  --secondary-foreground: 160 10% 22%;
+  --muted: 40 18% 91%;
+  --muted-foreground: 158 8% 40%;
+  --accent: 150 18% 89%;
+  --accent-foreground: 152 32% 26%;
+  /* 34% failed the 4.5:1 bar against --secondary (inline code) at 4.10:1 — darkened to 32% (4.51:1) */
+  --highlight: 38 72% 32%;
+  --destructive: 8 62% 44%;
+  --destructive-foreground: 40 30% 98%;
+  --border: 40 14% 85%;
+  --input: 40 14% 80%;
+  --ring: 152 30% 40%;
+  --room-1: 8 62% 38%;
+  --room-2: 32 72% 34%;
+  --room-3: 156 50% 28%;
+  --room-4: 207 65% 35%;
+  --room-5: 270 48% 40%;
+  --room-6: 329 52% 38%;
+  color-scheme: light;
+  --term-bg: #f7f4ee;
+  --term-fg: #1c2320;
+  --term-cursor: #3f7a62;
+  --term-selection: #b8862b40;
+  --term-dark-bg: #121714;
+  --term-dark-fg: #e6ddd0;
+  --term-dark-cursor: #8fbfa8;
+  --term-dark-selection: #d9a83e44;
+}
+
+:root[data-palette='graphite'] {
+  /* Graphite — dark. Neutral cool slate, steel-blue primary, amber highlight. */
+  --background: 222 12% 9%;
+  --foreground: 220 14% 90%;
+  --card: 222 11% 12%;
+  --card-foreground: 220 14% 90%;
+  --primary: 213 42% 64%;
+  --primary-foreground: 222 12% 9%;
+  --secondary: 222 9% 17%;
+  --secondary-foreground: 220 12% 84%;
+  --muted: 222 9% 17%;
+  --muted-foreground: 220 8% 62%;
+  --accent: 220 10% 19%;
+  --accent-foreground: 213 46% 74%;
+  --highlight: 40 58% 62%;
+  --destructive: 4 58% 58%;
+  --destructive-foreground: 222 12% 9%;
+  --border: 222 9% 21%;
+  --input: 222 9% 25%;
+  --ring: 213 42% 58%;
+  --room-1: 12 68% 68%;
+  --room-2: 35 72% 66%;
+  --room-3: 154 42% 66%;
+  --room-4: 204 68% 70%;
+  --room-5: 271 56% 75%;
+  --room-6: 331 60% 72%;
+  color-scheme: dark;
+  --term-bg: #13161b;
+  --term-fg: #e3e7ee;
+  --term-cursor: #7fa9dd;
+  --term-selection: #d7a94a44;
+}
+
+:root[data-palette='graphite'][data-theme='light'] {
+  /* Graphite — light */
+  --background: 220 14% 97%;
+  --foreground: 222 22% 12%;
+  --card: 0 0% 100%;
+  --card-foreground: 222 22% 12%;
+  --primary: 216 52% 40%;
+  --primary-foreground: 220 14% 98%;
+  --secondary: 220 14% 92%;
+  --secondary-foreground: 222 16% 24%;
+  --muted: 220 14% 92%;
+  --muted-foreground: 220 9% 42%;
+  --accent: 216 30% 91%;
+  --accent-foreground: 216 54% 30%;
+  /* 34% failed the 4.5:1 bar against --secondary (inline code) at 4.21:1 — darkened to 32% (4.63:1) */
+  --highlight: 36 74% 32%;
+  --destructive: 4 64% 46%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 220 12% 86%;
+  --input: 220 12% 81%;
+  --ring: 216 52% 46%;
+  --room-1: 8 62% 38%;
+  --room-2: 32 72% 34%;
+  --room-3: 156 50% 28%;
+  --room-4: 207 65% 35%;
+  --room-5: 270 48% 40%;
+  --room-6: 329 52% 38%;
+  color-scheme: light;
+  --term-bg: #f6f7f9;
+  --term-fg: #1a2030;
+  --term-cursor: #2f5fa6;
+  --term-selection: #b7842a40;
+  --term-dark-bg: #13161b;
+  --term-dark-fg: #e3e7ee;
+  --term-dark-cursor: #7fa9dd;
+  --term-dark-selection: #d7a94a44;
+}
+
+:root[data-palette='harbor'] {
+  /* Harbor — dark. Deep navy, marine-blue primary, coral highlight. */
+  --background: 212 28% 9%;
+  --foreground: 210 24% 91%;
+  --card: 212 26% 12%;
+  --card-foreground: 210 24% 91%;
+  --primary: 200 60% 62%;
+  --primary-foreground: 212 28% 9%;
+  --secondary: 212 20% 17%;
+  --secondary-foreground: 210 20% 84%;
+  --muted: 212 20% 17%;
+  --muted-foreground: 210 12% 62%;
+  --accent: 208 24% 19%;
+  --accent-foreground: 200 62% 74%;
+  --highlight: 24 76% 62%;
+  --destructive: 6 60% 58%;
+  --destructive-foreground: 212 28% 9%;
+  --border: 212 20% 21%;
+  --input: 212 20% 25%;
+  --ring: 200 60% 56%;
+  --room-1: 12 68% 68%;
+  --room-2: 35 72% 66%;
+  --room-3: 154 42% 66%;
+  --room-4: 204 68% 70%;
+  --room-5: 271 56% 75%;
+  --room-6: 331 60% 72%;
+  color-scheme: dark;
+  --term-bg: #0f161f;
+  --term-fg: #e4eaf1;
+  --term-cursor: #6cb8e6;
+  --term-selection: #e69a5a44;
+}
+
+:root[data-palette='harbor'][data-theme='light'] {
+  /* Harbor — light */
+  --background: 208 40% 97%;
+  --foreground: 214 32% 12%;
+  --card: 0 0% 100%;
+  --card-foreground: 214 32% 12%;
+  --primary: 206 70% 38%;
+  --primary-foreground: 208 40% 98%;
+  --secondary: 208 30% 92%;
+  --secondary-foreground: 214 22% 24%;
+  --muted: 208 30% 92%;
+  --muted-foreground: 212 12% 42%;
+  --accent: 206 40% 91%;
+  --accent-foreground: 206 72% 30%;
+  --highlight: 22 80% 36%;
+  --destructive: 6 66% 46%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 208 24% 86%;
+  --input: 208 24% 81%;
+  --ring: 206 70% 44%;
+  --room-1: 8 62% 38%;
+  --room-2: 32 72% 34%;
+  --room-3: 156 50% 28%;
+  --room-4: 207 65% 35%;
+  --room-5: 270 48% 40%;
+  --room-6: 329 52% 38%;
+  color-scheme: light;
+  --term-bg: #f4f8fc;
+  --term-fg: #131c28;
+  --term-cursor: #1f6fb0;
+  --term-selection: #d9812e40;
+  --term-dark-bg: #0f161f;
+  --term-dark-fg: #e4eaf1;
+  --term-dark-cursor: #6cb8e6;
+  --term-dark-selection: #e69a5a44;
+}
+
+:root[data-palette='aurora'] {
+  /* Aurora — dark. Indigo night, lavender primary, a northern-lights mint highlight.
+     Every text pair checked at ≥4.5:1 (muted on secondary 5.85, highlight on secondary 10.05). */
+  --background: 236 24% 7%;
+  --foreground: 232 30% 93%;
+  --card: 236 22% 10%;
+  --card-foreground: 232 30% 93%;
+  --primary: 258 88% 76%;
+  --primary-foreground: 236 30% 8%;
+  --secondary: 236 18% 15%;
+  --secondary-foreground: 232 22% 86%;
+  --muted: 236 18% 15%;
+  --muted-foreground: 232 12% 64%;
+  --accent: 252 26% 18%;
+  --accent-foreground: 256 90% 84%;
+  --highlight: 168 70% 62%;
+  --destructive: 352 74% 64%;
+  --destructive-foreground: 236 30% 8%;
+  --border: 236 16% 19%;
+  --input: 236 16% 24%;
+  --ring: 258 80% 70%;
+  --room-1: 12 68% 68%;
+  --room-2: 35 72% 66%;
+  --room-3: 154 42% 66%;
+  --room-4: 204 68% 70%;
+  --room-5: 271 56% 75%;
+  --room-6: 331 60% 72%;
+  color-scheme: dark;
+  --term-bg: #0e0e16;
+  --term-fg: #e8e9f5;
+  --term-cursor: #ac8cf8;
+  --term-selection: #5ae2c744;
+}
+
+:root[data-palette='aurora'][data-theme='light'] {
+  /* Aurora — light. Every text pair ≥4.5:1 (muted on secondary 5.23, highlight on secondary 5.18). */
+  --background: 240 40% 98%;
+  --foreground: 238 30% 14%;
+  --card: 0 0% 100%;
+  --card-foreground: 238 30% 14%;
+  --primary: 256 62% 52%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 240 30% 94%;
+  --secondary-foreground: 238 22% 26%;
+  --muted: 240 30% 94%;
+  --muted-foreground: 238 12% 42%;
+  --accent: 254 60% 95%;
+  --accent-foreground: 256 60% 38%;
+  --highlight: 172 80% 24%;
+  --destructive: 352 70% 46%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 240 22% 89%;
+  --input: 240 20% 84%;
+  --ring: 256 62% 56%;
+  --room-1: 8 62% 38%;
+  --room-2: 32 72% 34%;
+  --room-3: 156 50% 28%;
+  --room-4: 207 65% 35%;
+  --room-5: 270 48% 40%;
+  --room-6: 329 52% 38%;
+  color-scheme: light;
+  --term-bg: #f8f8fc;
+  --term-fg: #191a2e;
+  --term-cursor: #6139d1;
+  --term-selection: #0c6e6140;
+  --term-dark-bg: #0e0e16;
+  --term-dark-fg: #e8e9f5;
+  --term-dark-cursor: #ac8cf8;
+  --term-dark-selection: #5ae2c744;
+}
+
+/* Theme-level (not palette) parameters: how strongly the ambient glow shows. They
+   follow light/dark only, so they live outside the six-block palette contract —
+   every palette's glow is made from its own --primary and --highlight. The robot
+   outline and eye-white are fixed illustration colours, the same in every theme
+   (an outlined drawing reads on light and dark grounds alike). `--scene-*` are
+   the chat scene's alphas (ChatScene.tsx): its doodle pattern, its shelves and
+   floor shadows, and its moon or sun. */
+:root {
+  --glow-1: 0.13;
+  --glow-2: 0.08;
+  --robo-ink: 236 30% 11%;
+  --robo-white: 40 30% 97%;
+  --scene-pattern: 0.14;
+  --scene-prop: 0.16;
+  --scene-sky: 0.5;
+}
+:root[data-theme='light'] {
+  --glow-1: 0.1;
+  --glow-2: 0.07;
+  --scene-pattern: 0.12;
+  --scene-prop: 0.13;
+  --scene-sky: 0.6;
+}
+
+@theme inline {
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-highlight: hsl(var(--highlight));
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+  --color-room-1: hsl(var(--room-1));
+  --color-room-2: hsl(var(--room-2));
+  --color-room-3: hsl(var(--room-3));
+  --color-room-4: hsl(var(--room-4));
+  --color-room-5: hsl(var(--room-5));
+  --color-room-6: hsl(var(--room-6));
+
+  /* xterm reads --term-bg directly (see above); this just gives the wrapper div a matching Tailwind class. */
+  --color-terminal: var(--term-bg);
+  --font-sans: 'Satoshi', system-ui, -apple-system, sans-serif;
+  --font-serif: 'Fraunces Variable', Fraunces, Georgia, serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  /* `shadow-glow`: the primary action's soft halo, made from the palette's own primary */
+  --shadow-glow: 0 6px 18px -8px hsl(var(--primary) / 0.6);
+}
+
+html,
+body {
+  height: 100%;
+  /* iOS rotates in landscape and "helpfully" inflates text; we size our own type */
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  /* Ambient light: two soft pools from the palette's own primary and highlight, so
+     every palette gets depth without a colour of its own. Fixed — the body never
+     scrolls (the app owns the viewport), so this costs one paint. */
+  background-color: hsl(var(--background));
+  background-image:
+    radial-gradient(70rem 42rem at -10% -20%, hsl(var(--primary) / var(--glow-1)), transparent 62%),
+    radial-gradient(56rem 40rem at 115% 115%, hsl(var(--highlight) / var(--glow-2)), transparent 60%);
+  background-attachment: fixed;
+  color: hsl(var(--foreground));
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  /* the app owns the whole viewport — no rubber-band scroll behind the panes */
+  overscroll-behavior: none;
+}
+
+/* ── §14 Mobile viewport plumbing ───────────────────────────────────────────
+   Three separate iOS/Android problems, three fixes that belong in CSS rather
+   than sprinkled through components:
+
+   1. `100vh` on iOS Safari means "the viewport with the URL bar hidden", so the
+      composer sits below the fold until you scroll. `100dvh` tracks the bar.
+   2. Focusing an input smaller than 16px makes iOS zoom the page in, and it
+      never zooms back out. Text inputs go to 16px on small screens only — the
+      desktop type scale is untouched.
+   3. Tapping anything has a 300ms "is this a double-tap?" delay unless the
+      element opts out. */
+.h-app {
+  height: 100vh; /* fallback for browsers without dvh */
+  height: 100dvh;
+}
+
+@media (max-width: 767px) {
+  input:not([type='checkbox']):not([type='radio']),
+  textarea {
+    font-size: 16px;
+  }
+}
+
+button,
+[role='button'],
+a,
+label,
+summary {
+  touch-action: manipulation;
+}
+
+/* Safe areas (notch, home indicator, rounded corners). `max()` keeps the normal
+   padding on hardware that has no insets, so these are safe everywhere. */
+.safe-b {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+.safe-t {
+  padding-top: env(safe-area-inset-top);
+}
+.safe-x {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+/* ── D2 Cursor policy ───────────────────────────────────────────────────────
+   Tailwind v4's preflight leaves <button> at `cursor: default`, which makes
+   every control feel dead. Anything clickable gets a pointer; anything
+   disabled says so. */
+button:not(:disabled),
+[role='button'],
+a,
+select,
+label[for] {
+  cursor: pointer;
+}
+button:disabled,
+[aria-disabled='true'] {
+  cursor: not-allowed;
+}
+
+/* ── D1 Motion helpers ──────────────────────────────────────────────────────
+   Unlayered on purpose: these must win over tw-animate-css's layered
+   `animation-duration` default without needing !important. */
+.motion-fast {
+  animation-duration: var(--motion-fast);
+  animation-timing-function: var(--motion-ease);
+}
+.motion-base {
+  animation-duration: var(--motion-base);
+  animation-timing-function: var(--motion-ease);
+}
+.motion-slow {
+  animation-duration: var(--motion-slow);
+  animation-timing-function: var(--motion-ease);
+}
+
+/* ── D5 Z-index scale ───────────────────────────────────────────────────────
+   Every stacked layer in the app picks one of these. Nothing else may
+   invent a value; if a new layer is needed it goes in this list first.
+
+     −1  chat scene backdrop (inside .vt-main's own stacking context)
+     20  popovers/menus — dropdown-menu, select, the slash-command palette
+     30  sticky chrome  — ConfigCenter's save bar, the fullscreen VNC toolbar
+     40  panel overlays — file-panel drag handle, the <lg drawer + its scrim,
+                          the <md sidebar overlay + its scrim
+     50  dialogs        — Radix Dialog overlay and content
+     60  tooltips       — always on top; they annotate whatever is topmost
+
+   Layers below 20 stay local (`z-10` inside a self-contained component that
+   creates its own stacking context is fine — nothing outside can see it). */
+
+/* The one exception the scale cannot express: Radix portals popper content to
+   <body>, so a Select opened *inside* a dialog would render at the menu layer,
+   underneath the dialog it belongs to. While any dialog is open, lift the menu
+   layer just above it — still below tooltips. */
+body:has([data-slot='dialog-content'])
+  :is([data-slot='select-content'], [data-slot='dropdown-menu-content'], [data-slot='dropdown-menu-sub-content']) {
+  z-index: 55;
+}
+
+/* Sidebar row actions: visible on hover for mice, permanently dimmed-in for
+   touch, where there is no hover state to discover them with (S1). */
+@media (pointer: coarse) {
+  .hover-actions {
+    opacity: 0.6;
+  }
+}
+
+/* ── §14e Tappable list rows ────────────────────────────────────────────────
+   A row whose only feedback is `hover:` gives a finger nothing: the tap lands,
+   the row never lights up, and the row reads as dead — which is exactly how
+   the Projects & sessions list felt on a phone. Every row in a list carries
+   this class, so it gets:
+
+     · a press state that fires on touch (`:active`) as well as hover,
+     · a 44px minimum target once the pointer is a finger,
+     · no tap-highlight rectangle from the OS, since we draw our own.
+
+   It sets background-color only, so a row can still colour its own text and
+   an `aria-disabled` row stays visibly inert. */
+.tap-row {
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--motion-fast) var(--motion-ease);
+}
+.tap-row:hover,
+.tap-row:focus-visible {
+  background-color: hsl(var(--accent) / 0.5);
+}
+.tap-row:active {
+  background-color: hsl(var(--accent));
+}
+.tap-row[aria-disabled='true'],
+.tap-row:disabled {
+  background-color: transparent;
+}
+@media (pointer: coarse) {
+  .tap-row {
+    min-height: 44px;
+  }
+}
+
+/* One-shot highlight flash — upload success on the composer's paperclip (CP1) */
+@keyframes flash-highlight {
+  0% {
+    color: hsl(var(--highlight));
+    transform: scale(1);
+  }
+  45% {
+    color: hsl(var(--highlight));
+    transform: scale(1.18);
+  }
+  100% {
+    color: inherit;
+    transform: scale(1);
+  }
+}
+.flash-highlight {
+  animation: flash-highlight var(--motion-slow) var(--motion-ease) 1;
+}
+
+/* Reconnecting status dot (H1) */
+@keyframes pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+}
+.pulse-dot {
+  animation: pulse-dot 1.2s var(--motion-ease) infinite;
+}
+
+/* ── L1 Wrong-password shake ────────────────────────────────────────────────
+   Transform only, one pass, and the reduced-motion rule below flattens it. */
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(5px);
+  }
+  60% {
+    transform: translateX(-3px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+}
+.shake {
+  animation: shake var(--motion-base) var(--motion-ease) 1;
+}
+
+/* ── B4 Fullscreen VNC toolbar ──────────────────────────────────────────────
+   A permanently 40%-opaque toolbar is invisible over bright content. Instead it
+   enters at full opacity, holds for 2s, then fades away; hovering (or tabbing
+   into) it brings it straight back. `both` fill keeps the `from` value during
+   the delay, so no timers are needed on the React side. */
+@keyframes toolbar-autohide {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+.toolbar-autohide {
+  animation: toolbar-autohide var(--motion-slow) var(--motion-ease) 2s 1 both;
+}
+.toolbar-autohide:hover,
+.toolbar-autohide:focus-within {
+  animation: none;
+  opacity: 1;
+}
+
+/* D1: reduced motion switches everything off, app-wide. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Paper grain — single inline SVG, no network cost. Kept in both themes (it is
+   what makes the paper read as paper); raised on light, where the brighter
+   ground would otherwise wash it out. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+:root[data-theme='light'] body::before {
+  opacity: 0.07;
+}
+
+/* xterm renders into a canvas; a double-tap zoom there scrambles the grid */
+.xterm,
+.xterm-screen {
+  touch-action: manipulation;
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+.serif {
+  font-family: var(--font-serif);
+}
+
+/* markdown body */
+.md :is(h1, h2, h3) {
+  font-family: var(--font-serif);
+  @apply font-semibold mt-4 mb-2;
+}
+.md h1 { @apply text-lg; }
+.md h2 { @apply text-base; }
+.md p { @apply my-2 leading-relaxed; }
+.md ul { @apply list-disc pl-5 my-2 space-y-1; }
+.md ol { @apply list-decimal pl-5 my-2 space-y-1; }
+.md pre {
+  background: hsl(var(--card));
+  border: 1px solid hsl(var(--border));
+  font-family: var(--font-mono);
+  @apply rounded-lg p-3 my-2 overflow-x-auto text-[13px];
+}
+.md code:not(pre code) {
+  background: hsl(var(--secondary));
+  color: hsl(var(--highlight));
+  font-family: var(--font-mono);
+  @apply rounded px-1 py-0.5 text-[13px];
+}
+/* highlight.js's own stylesheet (swapped light/dark by <CodeTheme/>) paints a
+   background on `code.hljs`; unlayered, like the rule above, so it outranks
+   that injected sheet by specificity and the `.md pre` background above shows
+   through instead — a code block should look like the rest of the card. */
+.md pre code.hljs {
+  background: transparent;
+  padding: 0;
+}
+.md a { color: hsl(var(--accent-foreground)); text-decoration: underline; }
+.md { overflow-wrap: break-word; }
+/* a wide table scrolls inside the column instead of spilling into the chat scene's gutters */
+.md table { @apply my-2 text-sm border-collapse; display: block; max-width: 100%; overflow-x: auto; }
+.md th, .md td { border: 1px solid hsl(var(--border)); @apply px-2 py-1; }
+.md blockquote { border-left: 2px solid hsl(var(--border)); color: hsl(var(--muted-foreground)); @apply pl-3 my-2; }
+
+/* ── M3 Path chips ──────────────────────────────────────────────────────────
+   An inline path is a button, not code. Declared here (and not as utilities on
+   the element) because `.md code:not(pre code)` above is unlayered and outranks
+   every Tailwind utility class. */
+.md .path-chip,
+.path-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.0625rem 0.375rem;
+  border: 1px solid hsl(var(--border));
+  border-radius: calc(var(--radius) - 2px);
+  background: hsl(var(--secondary));
+  color: hsl(var(--secondary-foreground));
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  text-decoration: none;
+  vertical-align: baseline;
+  transition:
+    background-color var(--motion-fast) var(--motion-ease),
+    color var(--motion-fast) var(--motion-ease),
+    border-color var(--motion-fast) var(--motion-ease);
+}
+.md .path-chip:hover,
+.path-chip:hover {
+  background: hsl(var(--accent));
+  color: hsl(var(--accent-foreground));
+}
+
+/* ── Mermaid diagrams ───────────────────────────────────────────────────────
+   A ```mermaid fence renders as a picture (see `components/Mermaid.tsx`). The
+   figure keeps the code block's card + hairline so a diagram and a snippet sit
+   at the same altitude in a transcript; the SVG itself is coloured by mermaid
+   from the same tokens, so nothing here paints inside it. */
+.mermaid-figure {
+  position: relative;
+  margin: 0.5rem 0;
+  padding: 0.75rem;
+  background: hsl(var(--card));
+  border: 1px solid hsl(var(--border));
+  border-radius: 0.5rem;
+  overflow-x: auto;
+}
+.mermaid-svg { display: flex; justify-content: center; min-width: min-content; }
+.mermaid-svg svg { max-width: 100%; height: auto; }
+
+/* Shown on hover on a mouse; always visible on a touch screen, where there is
+   no hover to reveal them. */
+.mermaid-actions {
+  position: absolute;
+  top: 0.375rem;
+  right: 0.375rem;
+  display: flex;
+  gap: 0.25rem;
+  opacity: 0;
+  transition: opacity var(--motion-fast) var(--motion-ease);
+}
+.mermaid-figure:hover .mermaid-actions,
+.mermaid-actions:focus-within { opacity: 1; }
+@media (pointer: coarse) {
+  .mermaid-actions { opacity: 1; }
+}
+.mermaid-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.375rem;
+  color: hsl(var(--muted-foreground));
+  background: hsl(var(--secondary));
+  border: 1px solid hsl(var(--border));
+  border-radius: calc(var(--radius) - 2px);
+}
+.mermaid-actions button:hover { color: hsl(var(--accent-foreground)); background: hsl(var(--accent)); }
+
+/* A dense diagram is unreadable in a chat column, so "open larger" is a real
+   canvas: pan, zoom about the pointer, and an opaque ground. The ground is
+   opaque on purpose — a translucent one left the whole app legible behind the
+   drawing and neither layer could be read. */
+.mermaid-zoom {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  background: hsl(var(--background));
+}
+.mermaid-zoom-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  flex-shrink: 0;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid hsl(var(--border));
+  background: hsl(var(--card));
+}
+.mermaid-zoom-bar button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  color: hsl(var(--muted-foreground));
+  background: hsl(var(--secondary));
+  border: 1px solid hsl(var(--border));
+  border-radius: calc(var(--radius) - 2px);
+}
+.mermaid-zoom-bar button:hover { color: hsl(var(--accent-foreground)); background: hsl(var(--accent)); }
+.mermaid-zoom-level {
+  min-width: 3.25rem;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: hsl(var(--muted-foreground));
+  font-variant-numeric: tabular-nums;
+}
+/* The keyboard/pointer hint is the first thing to go when the bar gets tight;
+   the controls it describes are still all there. */
+.mermaid-zoom-hint {
+  flex: 1;
+  padding-left: 0.5rem;
+  font-size: 12px;
+  color: hsl(var(--muted-foreground));
+}
+@media (max-width: 30rem) {
+  .mermaid-zoom-hint { display: none; }
+}
+.mermaid-zoom-viewport {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  cursor: grab;
+  /* Every pan and pinch is ours: without this the browser claims the gesture
+     and scrolls the page under the canvas instead. */
+  touch-action: none;
+  overscroll-behavior: contain;
+}
+.mermaid-zoom-viewport[data-grabbing] { cursor: grabbing; }
+.mermaid-zoom-stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: hsl(var(--border)); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: hsl(var(--primary)); }
+
+/* Selection */
+::selection { background: hsl(var(--highlight) / 0.28); }
+
+/* Thinking shimmer: a band of light sweeping across the words. Static, plain muted
+   text under reduced motion — the label alone says Claude is thinking. */
+.thinking-live {
+  @media (prefers-reduced-motion: no-preference) {
+    background: linear-gradient(
+        100deg,
+        hsl(var(--muted-foreground)) 35%,
+        hsl(var(--foreground)) 50%,
+        hsl(var(--muted-foreground)) 65%
+      )
+      0 0 / 250% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: shimmer-text 2.2s linear infinite;
+  }
+}
+@keyframes shimmer-text {
+  from { background-position: 100% 0; }
+  to { background-position: 0% 0; }
+}
+
+/* ── Header view tabs: a sliding pill ───────────────────────────────────────
+   The active tab is an anchor; one pseudo-element on the <nav> is tethered to it
+   and transitions its insets, so the pill glides from tab to tab instead of
+   blinking. aria-current stays the real state; this is decoration. Without
+   anchor positioning the pill is off and the active tab keeps its own
+   bg-accent (set in App.tsx). */
+.nav-pill {
+  position: relative;
+  isolation: isolate;
+}
+.nav-pill > [aria-current='page'] {
+  anchor-name: --nav-active;
+}
+.nav-pill::before {
+  content: '';
+  position: absolute;
+  position-anchor: --nav-active;
+  inset-block-start: anchor(top);
+  inset-block-end: anchor(bottom);
+  inset-inline-start: anchor(self-start);
+  inset-inline-end: anchor(self-end);
+  z-index: -1;
+  pointer-events: none;
+  border-radius: calc(var(--radius) + 2px);
+  background: hsl(var(--accent));
+  box-shadow:
+    inset 0 0 0 1px hsl(var(--primary) / 0.22),
+    0 4px 14px -6px hsl(var(--primary) / 0.45);
+  @media (prefers-reduced-motion: no-preference) {
+    transition: inset var(--motion-base) var(--motion-ease);
+  }
+  @media (forced-colors: active) {
+    background: Highlight;
+  }
+}
+/* settings/briefing are not tabs: no anchor, no pill */
+.nav-pill:not(:has(> [aria-current='page']))::before {
+  content: none;
+}
+@supports (position-anchor: --nav-active) {
+  /* the pill IS the background now; unlayered, so this outranks the bg-accent utility */
+  .nav-pill > [aria-current='page'] {
+    background: transparent;
+  }
+}
+@supports not (position-anchor: --nav-active) {
+  .nav-pill::before {
+    content: none;
+  }
+}
+
+/* ── View transitions between the main views ────────────────────────────────
+   App.tsx wraps a tab switch in document.startViewTransition (skipped under
+   reduced motion, and where the API does not exist). Only the pane under the
+   header moves; the root snapshot does not cross-fade, so the chrome stays still. */
+.vt-main {
+  view-transition-name: main-pane;
+  /* its own stacking context: the chat scene's backdrop (z-index -1) paints over
+     the body glow and under everything else in the pane */
+  isolation: isolate;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-old(main-pane) {
+  animation: vt-fade-out var(--motion-fast) var(--motion-ease) both;
+}
+::view-transition-new(main-pane) {
+  animation: vt-rise-in var(--motion-base) var(--motion-ease) both;
+}
+@keyframes vt-fade-out {
+  to { opacity: 0; }
+}
+@keyframes vt-rise-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* ── Transcript edge fades ──────────────────────────────────────────────────
+   Messages dissolve into the header and the composer instead of being cut by a
+   hairline: a mask band at each end, grown by a scroll-driven animation only
+   when there is more to scroll that way (none at the very bottom, where the
+   newest answer must read in full). Without scroll-driven animations the bands
+   stay 0px — the scrollbar is the cue there. */
+@property --fade-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fade-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+.scroll-fade-y {
+  --fade-size: 2.5rem;
+  mask:
+    linear-gradient(black, black) no-clip subtract,
+    linear-gradient(to bottom, black, transparent) 0 0 / 100% var(--fade-start) no-repeat no-clip,
+    linear-gradient(to bottom, transparent, black) 0 100% / 100% var(--fade-end) no-repeat no-clip;
+  animation:
+    reveal-fade-start linear both,
+    hide-fade-end linear both;
+  animation-timeline: scroll(self block);
+  animation-range:
+    0 var(--fade-size),
+    calc(100% - var(--fade-size)) 100%;
+}
+@keyframes reveal-fade-start {
+  to { --fade-start: var(--fade-size); }
+}
+@keyframes hide-fade-end {
+  from { --fade-end: var(--fade-size); }
+}
+
+/* ── Robots (components/Robo.tsx) ───────────────────────────────────────────
+   A `thinking` robot moves — antenna tips glow, eyes glance about, it blinks —
+   and only for people who have not asked for less motion. Idle robots stay still,
+   except inside the chat scene, where they blink now and then (pausable; see
+   "Chat scene" below). */
+.robo :is(.robo-eyes, .robo-tip, .robo-pupils) {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .robo[data-mood='thinking'] .robo-eyes {
+    animation: robo-blink 3.2s ease-in-out infinite;
+  }
+  .robo[data-mood='thinking'] .robo-tip {
+    animation: robo-tip 0.9s ease-in-out infinite alternate;
+  }
+  .robo[data-mood='thinking'] .robo-pupils {
+    animation: robo-look 2.6s ease-in-out infinite;
+  }
+}
+@keyframes robo-blink {
+  0%, 90%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.12); }
+}
+@keyframes robo-tip {
+  from { opacity: 0.45; scale: 0.8; }
+  to { opacity: 1; scale: 1.15; }
+}
+@keyframes robo-look {
+  0%, 100% { translate: 0 0; }
+  30% { translate: -1.6px -1px; }
+  65% { translate: 1.6px -1px; }
+}
+
+/* ── Robot poses (Robo.tsx `act` / `look`) — static, so they hold under reduced motion ── */
+.robo { overflow: visible; }
+.robo .robo-arm {
+  transform-box: fill-box;
+  transform-origin: 50% 12%;
+  transition: rotate var(--motion-base) var(--motion-ease);
+}
+.robo:is([data-act='wave'], [data-act='raise'], [data-act='cheer']) .robo-arm-r { rotate: -140deg; }
+.robo[data-act='cheer'] .robo-arm-l { rotate: 140deg; }
+.robo .robo-pupils { transition: translate var(--motion-base) var(--motion-ease); }
+.robo[data-look='left'] .robo-pupils { translate: -2.8px 0; }
+.robo[data-look='right'] .robo-pupils { translate: 1.8px 0; }
+.robo[data-look='up'] .robo-pupils { translate: -0.8px -1.8px; }
+.robo[data-look='down'] .robo-pupils { translate: -0.8px 1.6px; }
+.robo[data-look='up-left'] .robo-pupils { translate: -2.4px -1.3px; }
+.robo[data-look='up-right'] .robo-pupils { translate: 1.4px -1.3px; }
+.robo[data-look='down-left'] .robo-pupils { translate: -2.4px 1.3px; }
+.robo[data-look='down-right'] .robo-pupils { translate: 1.4px 1.3px; }
+
+/* ── Chat scene (components/ChatScene.tsx) ──────────────────────────────────
+   The crew lives in the gutters beside the 48rem message column (or peeks over
+   the composer on a narrow pane). Nothing here is ever behind or over text.
+   .scene-back is z-index -1 inside .vt-main's stacking context; .scene-crew has
+   no z-index and is the stage's last child. Mermaid's zoom canvas is portaled to
+   <body>, so nothing in the stage can trap it. */
+.scene { pointer-events: none; }
+:root[data-theme='light'] .scene {
+  /* bright "sticker" bodies on a light ground; outside the scene the room tokens are text colours */
+  --room-1: 12 74% 64%;
+  --room-2: 36 80% 60%;
+  --room-3: 156 44% 50%;
+  --room-4: 204 72% 62%;
+}
+.scene-back, .scene-crew { position: absolute; inset: 0; overflow: hidden; }
+.scene-back { z-index: -1; }
+.scene-slot { position: absolute; top: 0; bottom: 0; width: calc((100% - 48rem) / 2); }
+.scene-slot-l { left: 0; }
+.scene-slot-r { right: 0; }
+
+.scene-fade { position: absolute; inset: 0; }
+.scene-slot-l .scene-fade { -webkit-mask-image: linear-gradient(to right, black 55%, transparent 96%); mask-image: linear-gradient(to right, black 55%, transparent 96%); }
+.scene-slot-r .scene-fade { -webkit-mask-image: linear-gradient(to left, black 55%, transparent 96%); mask-image: linear-gradient(to left, black 55%, transparent 96%); }
+.scene-pattern {
+  position: absolute;
+  inset: 0;
+  background-color: hsl(var(--primary) / var(--scene-pattern));
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M24 21v14M17 28h14'/%3E%3Ccircle cx='112' cy='22' r='3.5'/%3E%3Cpath d='M128 94l8.66 5v10l-8.66 5-8.66-5v-10z'/%3E%3Ccircle cx='128' cy='104' r='3'/%3E%3Cpath d='M48 90q6-8 12 0t12 0'/%3E%3Cpath d='M88 130q1.2 6.8 8 8-6.8 1.2-8 8-1.2-6.8-8-8 6.8-1.2 8-8z'/%3E%3Cpath d='M140 60v-9M135.5 51h9'/%3E%3Ccircle cx='84' cy='44' r='1.2'/%3E%3Ccircle cx='30' cy='134' r='1.2'/%3E%3Ccircle cx='66' cy='12' r='1.2'/%3E%3C/svg%3E") 0 0 / 160px 160px repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M24 21v14M17 28h14'/%3E%3Ccircle cx='112' cy='22' r='3.5'/%3E%3Cpath d='M128 94l8.66 5v10l-8.66 5-8.66-5v-10z'/%3E%3Ccircle cx='128' cy='104' r='3'/%3E%3Cpath d='M48 90q6-8 12 0t12 0'/%3E%3Cpath d='M88 130q1.2 6.8 8 8-6.8 1.2-8 8-1.2-6.8-8-8 6.8-1.2 8-8z'/%3E%3Cpath d='M140 60v-9M135.5 51h9'/%3E%3Ccircle cx='84' cy='44' r='1.2'/%3E%3Ccircle cx='30' cy='134' r='1.2'/%3E%3Ccircle cx='66' cy='12' r='1.2'/%3E%3C/svg%3E") 0 0 / 160px 160px repeat;
+}
+.scene-sky { position: absolute; top: 18px; left: 50%; translate: -50% 0; width: 56px; height: 56px; opacity: var(--scene-sky); }
+.scene-sky svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.scene-day { display: none; }
+:root[data-theme='light'] .scene-night { display: none; }
+:root[data-theme='light'] .scene-day { display: block; }
+
+.scene-crew { --bot-h: 96px; --dot-h: 72px; --shelf-b: 150px; --shelf-w: 104px; --gear: 24px; }
+.scene-crew[data-tier='wide'] { --bot-h: 116px; --dot-h: 88px; --shelf-b: 176px; --shelf-w: 136px; --gear: 28px; }
+
+.scene-bot {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  translate: -50% 0;
+  padding: 0;
+  background: none;
+  line-height: 0;
+  border-radius: 12px;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity var(--motion-slow) var(--motion-ease);
+  animation-delay: var(--hop-delay, 0s);
+}
+.scene-bot .robo { display: block; height: var(--bot-h); width: auto; }
+.scene-bot::after {
+  content: '';
+  position: absolute;
+  left: 15%;
+  right: 15%;
+  bottom: -3px;
+  height: 6px;
+  z-index: -1;
+  border-radius: 9999px;
+  background: hsl(var(--foreground) / var(--scene-prop));
+}
+.scene-bot-shelf { position: relative; bottom: auto; left: auto; translate: none; }
+.scene-bot-shelf .robo { height: var(--dot-h); }
+.scene-bot-shelf::after { content: none; }
+
+.scene-shelf {
+  position: absolute;
+  bottom: var(--shelf-b);
+  left: 50%;
+  translate: -50% 0;
+  width: var(--shelf-w);
+  height: 7px;
+  border-radius: 9999px;
+  background: hsl(var(--foreground) / var(--scene-prop));
+}
+.scene-shelf::before, .scene-shelf::after {
+  content: '';
+  position: absolute;
+  top: 7px;
+  width: 3px;
+  height: 12px;
+  border-radius: 0 0 3px 3px;
+  background: hsl(var(--foreground) / var(--scene-prop));
+}
+.scene-shelf::before { left: 16px; }
+.scene-shelf::after { right: 16px; }
+.scene-shelf-items {
+  position: absolute;
+  bottom: 100%;
+  left: 6px;
+  right: 6px;
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  line-height: 0;
+  transition: opacity var(--motion-slow) var(--motion-ease);
+}
+.scene-shelf-center { justify-content: center; }
+.scene-helper { display: block; flex: none; }
+@media (max-height: 640px) { .scene-shelf { display: none; } }
+
+.scene-gear {
+  position: absolute;
+  bottom: 14px;
+  left: calc(50% + var(--bot-h) * 0.33);
+  width: var(--gear);
+  height: var(--gear);
+  line-height: 0;
+  transition: opacity var(--motion-slow) var(--motion-ease);
+}
+.scene-gear svg { width: 100%; height: 100%; }
+
+.scene-bubble {
+  position: absolute;
+  top: -18px;
+  right: -16px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 9999px;
+  border: 1px solid hsl(var(--highlight) / 0.5);
+  background: hsl(var(--card));
+  color: hsl(var(--highlight));
+  box-shadow: 0 2px 8px -4px hsl(var(--foreground) / 0.3);
+}
+.scene-zzz { position: absolute; top: -12px; right: -6px; width: 20px; height: 20px; }
+.scene-spark { position: absolute; width: 14px; height: 14px; opacity: 0; }
+/* Dot is a .scene-bot inside .scene-shelf-items: dim it once, not twice */
+.scene-crew[data-nap] :is(.scene-bot:not(.scene-bot-shelf), .scene-gear, .scene-shelf-items) { opacity: 0.7; }
+/* The 104px gutter shelf fits the sprout and two helper heads; a third would reach the
+   message column, so it waits for the wide tier (the agent dock still lists every agent). */
+.scene-crew[data-tier='gutter'] .scene-helper:nth-of-type(n+3) { display: none; }
+
+.scene-pause {
+  position: absolute;
+  left: 4px;
+  bottom: 6px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  pointer-events: auto;
+  color: hsl(var(--muted-foreground));
+  opacity: 0.8;
+  transition: opacity var(--motion-fast) var(--motion-ease), background-color var(--motion-fast) var(--motion-ease);
+}
+.scene-pause:hover, .scene-pause:focus-visible { opacity: 1; background: hsl(var(--accent)); color: hsl(var(--accent-foreground)); }
+@media (pointer: coarse) { .scene-pause { width: 36px; height: 36px; left: 2px; bottom: 2px; } }
+@media (prefers-reduced-motion: reduce) { .scene-pause { display: none; } }
+
+/* the narrow-pane crew: three heads looking over the composer's top edge */
+.scene-peek {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  height: 20px;
+  padding-left: 14px;
+  line-height: 0;
+  clip-path: inset(-14px 0 0 0); /* cut at the composer's edge, leave room above for a hop */
+}
+.scene-peek > span { display: block; flex: none; animation-delay: var(--hop-delay, 0s); }
+
+@keyframes scene-blink { 0%, 95%, 100% { transform: scaleY(1); } 97.5% { transform: scaleY(0.12); } }
+@keyframes scene-hop { 0%, 100% { transform: translateY(0); } 30% { transform: translateY(-10px); } 60% { transform: translateY(0); } 78% { transform: translateY(-3px); } }
+@keyframes scene-spin { to { transform: rotate(360deg); } }
+@keyframes scene-wave { 0%, 100% { rotate: -140deg; } 25%, 75% { rotate: -165deg; } 50% { rotate: -120deg; } }
+@keyframes scene-pop { 0% { opacity: 0; transform: scale(0.4); } 30% { opacity: 1; transform: scale(1.1); } 100% { opacity: 0; transform: translateY(-10px) scale(1); } }
+@media (prefers-reduced-motion: no-preference) {
+  .scene[data-motion='on'] [data-hop='hop'] { animation-name: scene-hop; animation-duration: 560ms; animation-timing-function: var(--motion-ease); }
+  .scene[data-motion='on'] [data-hop='spin'] { animation-name: scene-spin; animation-duration: 640ms; animation-timing-function: var(--motion-ease); }
+  .scene[data-motion='on'] .robo[data-act='wave'] .robo-arm-r { animation: scene-wave 620ms ease-in-out 2; }
+  .scene[data-motion='on'] .scene-spark { animation: scene-pop 900ms var(--motion-ease) 1 both; }
+  .scene-crew[data-motion='on'] .robo[data-mood='idle'] .robo-eyes { animation: scene-blink 6.4s ease-in-out var(--blink-delay, 0s) infinite; }
+  .scene-crew[data-motion='on'][data-phase='work'] .scene-gear { animation: scene-spin 9s linear infinite; }
+}
+/* paused: the app-wide `thinking` animation stops inside the scene too */
+.scene[data-motion='off'] .robo :is(.robo-eyes, .robo-tip, .robo-pupils) { animation: none; }
+
+/* ── Composer ───────────────────────────────────────────────────────────────
+   One floating card: the textarea on top, its controls in a row beneath. The
+   card shows focus (border + a soft ring), so the textarea's own outline is
+   off. field-sizing grows it with the text; `rows` is the fallback. */
+.composer {
+  transition:
+    border-color var(--motion-fast) var(--motion-ease),
+    box-shadow var(--motion-fast) var(--motion-ease);
+}
+.composer:focus-within {
+  border-color: hsl(var(--ring));
+  box-shadow:
+    0 0 0 4px hsl(var(--ring) / 0.16),
+    0 12px 32px -16px hsl(var(--primary) / 0.45);
+}
+.composer textarea {
+  field-sizing: content;
+}
+.composer textarea:focus-visible {
+  outline: none;
+}
+
+/* ---- briefing day-themes -------------------------------------------------
+   The morning briefing wears a different look each day. The model picks one by
+   NAME and never sends a colour, so these stay inside the design system: each
+   theme only re-points a small set of tokens the dialog reads. Values are HSL
+   triples to match the tokens in :root above. */
+[data-brief] {
+  --brief: var(--primary);
+  --brief-wash: var(--accent);
+  --brief-ink: var(--accent-foreground);
+  /* the second hue of a model-made palette; the named themes fall back to ink */
+  --brief-2: var(--accent-foreground);
+}
+[data-brief='sunrise'] { --brief: 32 70% 62%;  --brief-wash: 30 30% 16%; --brief-ink: 34 72% 72%; }
+[data-brief='ember']   { --brief: 12 62% 58%;  --brief-wash: 10 28% 15%; --brief-ink: 14 66% 70%; }
+[data-brief='forest']  { --brief: 150 34% 55%; --brief-wash: 155 20% 14%; --brief-ink: 148 40% 68%; }
+[data-brief='monsoon'] { --brief: 200 48% 58%; --brief-wash: 202 26% 15%; --brief-ink: 198 52% 70%; }
+[data-brief='dusk']    { --brief: 268 40% 66%; --brief-wash: 265 22% 16%; --brief-ink: 270 46% 76%; }
+[data-brief='frost']   { --brief: 186 42% 60%; --brief-wash: 188 22% 14%; --brief-ink: 184 48% 72%; }
+
+.brief-accent  { color: hsl(var(--brief-ink)); }
+.brief-bg      { background-color: hsl(var(--brief-wash)); }
+.brief-border  { border-color: hsl(var(--brief) / 0.35); }
+.brief-dot     { background-color: hsl(var(--brief)); }
+.brief-ring    { stroke: hsl(var(--brief)); }
+
+/* the quest card's quiet shimmer — motion only for those who want it */
+@media (prefers-reduced-motion: no-preference) {
+  .brief-sheen { animation: brief-sheen 6s ease-in-out infinite; }
+  @keyframes brief-sheen {
+    0%, 100% { opacity: 0.55; }
+    50%      { opacity: 0.9; }
+  }
+}
+[data-brief='saffron'] { --brief: 28 78% 60%;  --brief-wash: 26 30% 15%; --brief-ink: 30 80% 70%; }
+[data-brief='indigo']  { --brief: 232 44% 66%; --brief-wash: 230 24% 16%; --brief-ink: 234 50% 76%; }
+[data-brief='moss']    { --brief: 96 32% 54%;  --brief-wash: 100 18% 14%; --brief-ink: 94 38% 66%; }
+[data-brief='clay']    { --brief: 18 44% 58%;  --brief-wash: 16 22% 15%; --brief-ink: 20 50% 70%; }
+[data-brief='tide']    { --brief: 172 40% 52%; --brief-wash: 174 22% 13%; --brief-ink: 170 46% 64%; }
+[data-brief='orchid']  { --brief: 300 34% 64%; --brief-wash: 298 20% 15%; --brief-ink: 302 40% 74%; }
+
+/* Light mode: same `--brief` mid-tone (it already reads on either ground), a
+   pale wash instead of a dark one, and ink dark enough to sit on it. */
+:root[data-theme="light"] [data-brief='sunrise'] { --brief-wash: 32 60% 92%;  --brief-ink: 32 70% 32%; }
+:root[data-theme="light"] [data-brief='ember']   { --brief-wash: 12 55% 92%;  --brief-ink: 12 66% 34%; }
+:root[data-theme="light"] [data-brief='forest']  { --brief-wash: 150 30% 91%; --brief-ink: 150 40% 26%; }
+:root[data-theme="light"] [data-brief='monsoon'] { --brief-wash: 200 45% 92%; --brief-ink: 200 56% 30%; }
+:root[data-theme="light"] [data-brief='dusk']    { --brief-wash: 268 40% 93%; --brief-ink: 268 46% 36%; }
+:root[data-theme="light"] [data-brief='frost']   { --brief-wash: 186 40% 92%; --brief-ink: 186 50% 28%; }
+:root[data-theme="light"] [data-brief='saffron'] { --brief-wash: 28 70% 92%;  --brief-ink: 28 80% 32%; }
+:root[data-theme="light"] [data-brief='indigo']  { --brief-wash: 232 44% 93%; --brief-ink: 232 50% 36%; }
+:root[data-theme="light"] [data-brief='moss']    { --brief-wash: 96 30% 91%;  --brief-ink: 96 40% 26%; }
+:root[data-theme="light"] [data-brief='clay']    { --brief-wash: 18 44% 92%;  --brief-ink: 18 52% 32%; }
+:root[data-theme="light"] [data-brief='tide']    { --brief-wash: 172 40% 91%; --brief-ink: 172 48% 26%; }
+:root[data-theme="light"] [data-brief='orchid']  { --brief-wash: 300 34% 93%; --brief-ink: 300 42% 36%; }

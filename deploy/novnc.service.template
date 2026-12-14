@@ -1,0 +1,13 @@
+# Rendered by deploy/install.sh: the bind host comes from config.ini [server] host.
+# Installed as ~/.config/systemd/user/novnc.service — edit the template, not that copy.
+[Unit]
+Description=noVNC web bridge for Claude's automation browser (private network only)
+Requires=x11vnc.service
+After=x11vnc.service
+
+[Service]
+ExecStart=/usr/bin/websockify --web=/usr/share/novnc @HOST@:6080 localhost:5900
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

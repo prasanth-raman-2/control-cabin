@@ -1,0 +1,8 @@
+# The API fallback's only direct dependency. Pinned exactly and installed with
+# --require-hashes from requirements.txt (generated: see install.sh).
+#
+# 1.106.2 is the release LiteLLM's own incident report (Oct 21, 2026) and Datadog
+# both name as the latest safe one: 1.82.7/1.82.8 (Mar 2026) and 1.107.0 (Oct 2026)
+# were malicious builds that ran a credential stealer on every Python start.
+# Before moving this pin, read https://docs.litellm.ai/blog for incident notes.
+litellm==1.106.2

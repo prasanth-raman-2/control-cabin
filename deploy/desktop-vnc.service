@@ -1,0 +1,10 @@
+[Unit]
+Description=BETA: VNC server for the REAL desktop (:0) — full computer control
+
+[Service]
+ExecStart=/usr/bin/x11vnc -display :0 -auth guess -forever -shared -nopw -localhost -rfbport 5901 -noxdamage
+Restart=on-failure
+RestartSec=5
+
+# no [Install]: beta feature, toggled at runtime via the console Settings page,
+# intentionally does NOT survive a reboot (defaults back to off)

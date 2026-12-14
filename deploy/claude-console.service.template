@@ -1,0 +1,26 @@
+# Rendered by deploy/install.sh: paths point at wherever this repo is checked out.
+# Installed as ~/.config/systemd/user/claude-console.service — edit the template, not that copy.
+# Bind address and port come from config.ini; do NOT set CONSOLE_HOST here.
+[Unit]
+Description=Control Cabin — self-hosted web interface for Claude Code
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=@APPDIR@
+Environment=NODE_ENV=production
+Environment=PATH=%h/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ExecStart=/usr/bin/env node @APPDIR@/server/dist/index.js
+Restart=always
+RestartSec=3
+# Stop = SIGTERM to node alone (it closes its chats and PTYs itself), then SIGKILL
+# for whatever a chat's tool calls left running. Under the default control-group
+# mode a daemon that ignores SIGTERM — e.g. a background daemon a chat started —
+# would hold every restart for the full 90 s timeout.
+# The timeout covers `[server] drain_seconds` (120 by default: a chat mid-answer is
+# allowed to finish) plus the few seconds the close itself takes.
+KillMode=mixed
+TimeoutStopSec=150
+
+[Install]
+WantedBy=default.target

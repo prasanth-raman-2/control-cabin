@@ -1,0 +1,13 @@
+# Rendered by deploy/install.sh: the bind host comes from config.ini [server] host.
+# Installed as ~/.config/systemd/user/desktop-novnc.service — edit the template, not that copy.
+[Unit]
+Description=BETA: noVNC bridge for the real desktop (private network :6081)
+Requires=desktop-vnc.service
+After=desktop-vnc.service
+
+[Service]
+ExecStart=/usr/bin/websockify --web=/usr/share/novnc @HOST@:6081 localhost:5901
+Restart=on-failure
+RestartSec=5
+
+# no [Install]: toggled at runtime, off by default after reboot

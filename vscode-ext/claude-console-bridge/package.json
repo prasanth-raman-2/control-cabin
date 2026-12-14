@@ -1,0 +1,22 @@
+{
+  "name": "claude-console-bridge",
+  "displayName": "Control Cabin bridge",
+  "description": "Lets Control Cabin open files here and sends selections to its chat.",
+  "publisher": "claude-console",
+  "version": "0.1.2",
+  "license": "MIT",
+  "engines": { "vscode": "^1.90.0" },
+  "main": "./extension.js",
+  "activationEvents": ["onStartupFinished"],
+  "extensionKind": ["workspace"],
+  "capabilities": { "untrustedWorkspaces": { "supported": true }, "virtualWorkspaces": false },
+  "contributes": {
+    "commands": [
+      { "command": "claudeConsole.askClaude", "title": "Ask Claude about this", "category": "Control Cabin", "icon": "$(comment-discussion)" }
+    ],
+    "menus": {
+      "editor/context": [{ "command": "claudeConsole.askClaude", "group": "navigation@0" }],
+      "editor/title": [{ "command": "claudeConsole.askClaude", "group": "navigation" }]
+    }
+  }
+}
